@@ -148,7 +148,7 @@ html,body,#app { background:#101e29; }
 #game { background:#354f5b; }
 .title-screen {
   padding:clamp(28px,7vw,110px);
-  background:linear-gradient(90deg,#0a1925f2 0%,#102536d9 34%,#10253624 71%,#11202b0a 100%),url("assets/south-gate-title.jpg") center center/cover no-repeat;
+  background:linear-gradient(90deg,#0a1925f2 0%,#102536d9 34%,#10253624 71%,#11202b0a 100%),url("assets/south-gate-title.jpg?v=south-gate-v2") center center/cover no-repeat;
 }
 .title-screen::before { content:"";position:absolute;inset:14px;border:1px solid rgba(225,184,116,.35);pointer-events:none; }
 .title-screen::after { content:"";position:absolute;left:clamp(28px,7vw,110px);bottom:35px;width:142px;height:1px;background:linear-gradient(90deg,var(--gold),transparent);pointer-events:none; }

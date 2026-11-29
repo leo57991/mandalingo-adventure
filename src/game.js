@@ -1,10 +1,11 @@
-import { TOWN, isTownWalkable } from "./town-layout.js?v=south-gate-v1";
-import {toTownPoint,fromTownPoint,isConnectedWalkable} from './world-layout.js?v=south-gate-v1';
-import {createTownJourney,townCheckpointPosition,townEntities,townObservation,townSignalAwake,townExtraColliders} from './town-journey.js?v=south-gate-v1';
-import { isGateWalkable } from "./gate-geometry.js?v=south-gate-v1";
-import { EvidenceEffects } from "./evidence-vfx.js?v=south-gate-v1";
-import { Courtyard3D } from "./courtyard-3d.js?v=south-gate-v1";
-import { COLLIDERS, ENTITIES, NPCS, ROOM } from "./lessons.js?v=south-gate-v1";
+import { TOWN, isTownWalkable } from "./town-layout.js?v=south-gate-v2";
+import {toTownPoint,fromTownPoint,isConnectedWalkable} from './world-layout.js?v=south-gate-v2';
+import {createTownJourney,townCheckpointPosition,townEntities,townObservation,townSignalAwake,townExtraColliders} from './town-journey.js?v=south-gate-v2';
+import { isGateWalkable } from "./gate-geometry.js?v=south-gate-v2";
+import { GATE_REVEAL, gateOpeningAt } from "./gate-reveal.js?v=south-gate-v2";
+import { EvidenceEffects } from "./evidence-vfx.js?v=south-gate-v2";
+import { Courtyard3D } from "./courtyard-3d.js?v=south-gate-v2";
+import { COLLIDERS, ENTITIES, NPCS, ROOM } from "./lessons.js?v=south-gate-v2";
 
 const WIDTH = ROOM.width, HEIGHT = ROOM.height;
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
@@ -128,10 +129,13 @@ export class MandalingoGame {
     this.resolution.elapsed += dt; const elapsed = this.resolution.elapsed, traveller = this.actorPositions["thirsty-traveller"], origin = NPCS.find(npc => npc.id === "thirsty-traveller"), destination = { x: 735, y: 405 };
     if (elapsed < 1.8) this.setResolutionPhase("drink");
     else if (elapsed < 5.4) { this.setResolutionPhase("walk"); const progress = clamp((elapsed - 2.6) / 2.8, 0, 1); traveller.x = origin.x + (destination.x - origin.x) * progress; traveller.y = origin.y + (destination.y - origin.y) * progress; }
-    else if (elapsed < 7.8) { traveller.x = destination.x; traveller.y = destination.y; this.setResolutionPhase("plead"); }
-    else this.setResolutionPhase("open");
+    else if (elapsed < GATE_REVEAL.begins) { traveller.x = destination.x; traveller.y = destination.y; this.setResolutionPhase("plead"); }
+    else {
+      this.setResolutionPhase("open");
+      this.gateOpenProgress = gateOpeningAt(elapsed);
+    }
     this.travellerKneeling = 1 - clamp((elapsed - 1.8) / .8, 0, 1);
-    if (!this.resolutionCompleted && elapsed >= 9.4 && this.gateOpenProgress >= .9) { this.resolutionCompleted = true; this.callbacks.onResolutionComplete?.(); }
+    if (!this.resolutionCompleted && elapsed >= GATE_REVEAL.returnsControl) { this.resolutionCompleted = true; this.callbacks.onResolutionComplete?.(); }
   }
   toggleCollisionDebug() { this.debugCollisions = !this.debugCollisions; return this.debugCollisions; }
   interact() { if(this.inputEnabled&&this.location==="town"&&this.nearby?.id==="town-exit"){this.leaveTown();return;} if (this.inputEnabled && this.nearby) this.callbacks.onInteract?.(this.nearby); }
@@ -142,7 +146,7 @@ export class MandalingoGame {
     if (this.presentationPaused) return;
     if (this.location === "town") { this.updateTown(dt); return; }
     if (this.resolution) this.updateResolution(dt);
-    if (this.questResolved) this.gateOpenProgress = Math.min(1, this.gateOpenProgress + dt * 1.25);
+    else if (this.questResolved) this.gateOpenProgress = Math.min(1, this.gateOpenProgress + dt * 1.25);
     let x = this.mobileVector.x, y = this.mobileVector.y;
     if (this.inputEnabled) { x += Number(this.keys.has("d") || this.keys.has("arrowright")) - Number(this.keys.has("a") || this.keys.has("arrowleft")); y += Number(this.keys.has("s") || this.keys.has("arrowdown")) - Number(this.keys.has("w") || this.keys.has("arrowup")); }
     const length = Math.hypot(x, y); if (length > 1) { x /= length; y /= length; }

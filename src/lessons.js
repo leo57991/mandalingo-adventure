@@ -15,24 +15,16 @@ export const POSES = Object.freeze([
   "hold-empty-bowl", "hold-water", "drink-water"
 ]);
 
+const sharedPortraitPoses = ["idle", "point-self", "point-player", "point-third", "question", "confused", "nod"];
+const renderPortraitPaths = (actor, poses) => Object.freeze(Object.fromEntries(
+  poses.map(pose => [pose, `assets/portraits-3d/${actor}/${pose}.png`])
+));
+
 export const PORTRAIT_ASSETS = Object.freeze({
-  gatekeeper: Object.freeze({
-    idle: "assets/portraits/gatekeeper/idle.png", "point-self": "assets/portraits/gatekeeper/point-self.png",
-    "point-player": "assets/portraits/gatekeeper/point-player.png", "point-third": "assets/portraits/gatekeeper/point-third.png",
-    question: "assets/portraits/gatekeeper/question.png", confused: "assets/portraits/gatekeeper/confused.png", nod: "assets/portraits/gatekeeper/nod.png"
-  }),
-  clerk: Object.freeze({
-    idle: "assets/portraits/clerk/idle.png", "point-self": "assets/portraits/clerk/point-self.png",
-    "point-player": "assets/portraits/clerk/point-player.png", "point-third": "assets/portraits/clerk/point-third.png",
-    question: "assets/portraits/clerk/question.png", confused: "assets/portraits/clerk/question.png", nod: "assets/portraits/clerk/idle.png"
-  }),
-  traveller: Object.freeze({
-    idle: "assets/portraits/traveller/idle.png", "point-self": "assets/portraits/traveller/point-self.png",
-    "hold-empty-bowl": "assets/portraits/traveller/idle.png", "hold-water": "assets/portraits/traveller/hold-water.png",
-    "drink-water": "assets/portraits/traveller/drink-water.png", nod: "assets/portraits/traveller/nod.png",
-    confused: "assets/portraits/traveller/idle.png"
-  }),
-  reflection: Object.freeze({ idle: "assets/gate-room/characters/player-v2.png", "point-self": "assets/gate-room/characters/player-v2.png" }),
+  gatekeeper: renderPortraitPaths("gatekeeper", sharedPortraitPoses),
+  clerk: renderPortraitPaths("clerk", sharedPortraitPoses),
+  traveller: renderPortraitPaths("traveller", ["idle", "point-self", "hold-empty-bowl", "hold-water", "drink-water", "nod"]),
+  reflection: renderPortraitPaths("reflection", ["idle", "point-self"]),
   object: Object.freeze({ idle: "assets/portraits/object-study.svg", question: "assets/portraits/object-study.svg", "point-third": "assets/portraits/object-study.svg", "hold-water": "assets/portraits/object-study.svg" })
 });
 

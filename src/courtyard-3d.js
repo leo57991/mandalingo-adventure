@@ -1,20 +1,20 @@
-import { createTownWorld, updateTownWorld } from "./town-3d.js?v=ink-world-v2";
-import {worldPlayerPoint,toTownPoint,fromTownPoint,TOWN_WORLD_OFFSET,CITY_WALL_EXTENSIONS} from './world-layout.js?v=ink-world-v2';
-import {townElevation} from './town-layout.js?v=ink-world-v2';
-import {townSignalAwake} from './town-journey.js?v=ink-world-v2';
-import { createJarWater, updateJarWater, JAR_WATER_LEVEL } from "./jar-water.js?v=ink-world-v2";
-import { GATE, gateAngle, gateLeaves } from "./gate-geometry.js?v=ink-world-v2";
+import { createTownWorld, updateTownWorld } from "./town-3d.js?v=south-gate-v1";
+import {worldPlayerPoint,toTownPoint,fromTownPoint,TOWN_WORLD_OFFSET,CITY_WALL_EXTENSIONS} from './world-layout.js?v=south-gate-v1';
+import {townElevation} from './town-layout.js?v=south-gate-v1';
+import {townSignalAwake} from './town-journey.js?v=south-gate-v1';
+import { createJarWater, updateJarWater, JAR_WATER_LEVEL } from "./jar-water.js?v=south-gate-v1";
+import { GATE, gateAngle, gateLeaves } from "./gate-geometry.js?v=south-gate-v1";
 import * as T from "./vendor/three.module.js";
 import { mergeGeometries } from "./vendor/BufferGeometryUtils.js";
-import { animateActorGait, settleActorGesture, updateActorMotion } from "./actor-motion.js?v=ink-world-v2";
-import { inkSurface } from "./ink-art.js?v=ink-world-v2";
-import { modelInkActor } from "./ink-actor.js?v=ink-world-v2";
-import { addBankGrass, addInkTree } from "./ink-tree.js?v=ink-world-v2";
+import { animateActorGait, settleActorGesture, updateActorMotion } from "./actor-motion.js?v=south-gate-v1";
+import { inkSurface } from "./ink-art.js?v=south-gate-v1";
+import { modelInkActor } from "./ink-actor.js?v=south-gate-v1";
+import { addBankGrass, addInkTree } from "./ink-tree.js?v=south-gate-v1";
 import {
   COLLIDERS,
   NPCS,
   RENDER_OBJECTS,
-} from "./lessons.js?v=ink-world-v2";
+} from "./lessons.js?v=south-gate-v1";
 
 // Authored x/y collisions map directly to x/z; height belongs to the renderer.
 export const worldPoint = (x, y) => [(x - 800) / 100, 0, (y - 450) / 100];
@@ -307,11 +307,10 @@ export function buildCourtyard() {
   let index = 0;
   for (let row = 0; row < 15; row++)
     for (let col = 0; col < 22; col++) {
-      dummy.position.set(
-        -5.25 + col * 0.5 + (row % 2) * 0.055,
-        -0.015,
-        -2.4 + row * 0.4,
-      );
+      const grain = ((row * 23 + col * 31) % 13) / 12;
+      dummy.position.set(-5.25 + col * .5 + (row % 2) * .09, -.016 + grain * .008, -2.4 + row * .4);
+      dummy.rotation.y = (grain - .5) * .038;
+      dummy.scale.set(.96 + grain * .055, 1, 1 + (grain - .5) * .035);
       dummy.updateMatrix();
       paving.setMatrixAt(index, dummy.matrix);
       paving.setColorAt(
@@ -319,16 +318,19 @@ export function buildCourtyard() {
         new T.Color().setHSL(
           0.46,
           0.10,
-          0.49 + ((row * 17 + col * 13) % 11) * 0.010,
+          0.46 + ((row * 17 + col * 13) % 11) * 0.015,
         ),
       );
     }
   paving.receiveShadow = true;
   scene.add(paving);
-  for (const x of [-1.15, 1.15])
-    box(scene, 0.07, 0.015, 5.5, P.gold, x, 0.015, 0.15);
-  for (let i = 0; i < 9; i++)
-    box(scene, 1.95, 0.045, 0.49, 0xbfc2b4, 0, 0.014, -1.6 + i * 0.55);
+  for (let i = 0; i < 10; i++) {
+    const seam = ((i * 3) % 5 - 2) * .13;
+    const z = -1.8 + i * .55;
+    box(scene, .97 + seam, .038, .53, 0x829795, -.50 + seam / 2, .013, z);
+    box(scene, .97 - seam, .038, .53, 0x9ba89e, .50 + seam / 2, .013, z + .011);
+    for (const side of [-1, 1]) box(scene, .12, .044, .48, P.stone, side * 1.09, .013, z);
+  }
   for (const s of [-1, 1]) {
     const wall = group(scene, s * 3.25, 0, -1.88);
     box(wall, 4.4, 1.6, 0.32, P.plaster, 0, 0.8);
@@ -596,11 +598,78 @@ export function buildCourtyard() {
 export function connectTownWorld(courtyard,town){
  const root=new T.Group();root.name='wuyin-connected-town';root.position.set(...worldPoint(1600+TOWN_WORLD_OFFSET.x,1600+TOWN_WORLD_OFFSET.y));
  for(const child of [...town.scene.children])if(!child.isLight)root.add(child);
- courtyard.scene.add(root);town.root=root;town.scene=courtyard.scene;town.sharedPlayer=courtyard.actors.get('player');town.actors.get('player').root.visible=false;return root;
+ courtyard.scene.add(root);town.root=root;town.scene=courtyard.scene;town.sharedPlayer=courtyard.actors.get('player');town.actors.get('player').root.visible=false;
+ addArrivalLighting(courtyard.scene);
+ return root;
 }
-export function frameConnectedCamera(camera,width,height,focus){
- const span=Math.max(10.3,16/(width/height)),[x,,z]=worldPoint(focus.x,focus.y);camera.left=-span*width/height/2;camera.right=-camera.left;camera.top=span/2;camera.bottom=-span/2;camera.updateProjectionMatrix();
- const target=new T.Vector3(T.MathUtils.clamp(x,-12,13),.3,T.MathUtils.clamp(z,-26,.55));camera.position.copy(target).add(new T.Vector3(0,11,12));camera.lookAt(target);camera.updateMatrixWorld();
+
+function addArrivalLighting(scene) {
+  const spill = new T.CircleGeometry(1, 32);
+  const colors = [1, .58, .19, .27];
+  for (let i = 1; i < spill.attributes.position.count; i++) colors.push(1, .58, .19, 0);
+  spill.setAttribute("color", new T.Float32BufferAttribute(colors, 4));
+  const material = new T.MeshBasicMaterial({
+    vertexColors: true, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
+  });
+  for (const [x, z, radius] of [[-.92, -5.45, 1.8], [3.18, -5.45, 1.7], [-1.7, -2.95, 1.2], [1.77, -2.95, 1.2]]) {
+    const pool = new T.Mesh(spill, material);
+    pool.position.set(x, .075, z);
+    pool.rotation.x = -Math.PI / 2;
+    pool.scale.setScalar(radius);
+    scene.add(pool);
+  }
+}
+export function frameConnectedCamera(camera, width, height, focus, game = {}, motion) {
+  const aspect = width / height;
+  const [x, , z] = worldPoint(focus.x, focus.y);
+  const shot = {
+    x: T.MathUtils.clamp(x, -12, 13),
+    y: .3,
+    z: T.MathUtils.clamp(z, -26, .55),
+    span: Math.max(10.3, 16 / aspect),
+    rise: 11,
+    side: 0,
+  };
+  const actor = game.dialogueActor;
+  const observation = actor?.id === "thirsty-traveller" || actor?.id === "water-jar";
+  if (observation || game.resolutionPhase === "drink") {
+    const [subjectX, , subjectZ] = observation ? worldPoint(actor.x, actor.y) : [x, 0, z];
+    const jar = actor?.id === "water-jar";
+    Object.assign(shot, {
+      x: subjectX + (jar ? -.28 : .33),
+      y: jar ? .52 : .6,
+      z: subjectZ + (jar ? -.15 : .12),
+      span: Math.max(jar ? 4.7 : 5.2, 4.1 / aspect),
+      rise: jar ? 8.5 : 7.4,
+      side: jar ? 1.4 : 3.1,
+    });
+  } else {
+    // This is a single shot in world coordinates, on both sides of the threshold.
+    const approach = T.MathUtils.smoothstep(focus.y, -580, 20)
+      * (1 - T.MathUtils.smoothstep(focus.y, 310, 485))
+      * (1 - T.MathUtils.smoothstep(Math.abs(focus.x - 800), 90, 270));
+    const reveal = Math.max(game.resolutionPhase === "open" ? .86 * (game.gateOpenProgress ?? 0) : 0,
+      (game.gateOpenProgress ?? 0) * approach);
+    shot.x = T.MathUtils.lerp(shot.x, shot.x * .72, reveal);
+    shot.z -= 2.65 * reveal;
+    shot.y += .22 * reveal;
+    shot.rise -= 3.15 * reveal;
+  }
+  const dt = game.time - (motion?.time ?? game.time);
+  if (motion?.shot && dt >= 0 && dt < 1 && !game.reducedMotion) {
+    const blend = -Math.expm1(-11 * dt);
+    for (const key of Object.keys(shot)) shot[key] = T.MathUtils.lerp(motion.shot[key], shot[key], blend);
+  }
+  if (motion) Object.assign(motion, { time: game.time, shot });
+  camera.right = shot.span * aspect / 2;
+  camera.left = -camera.right;
+  camera.top = shot.span / 2;
+  camera.bottom = -camera.top;
+  camera.updateProjectionMatrix();
+  const target = new T.Vector3(shot.x, shot.y, shot.z);
+  camera.position.copy(target).add(new T.Vector3(shot.side, shot.rise, 12));
+  camera.lookAt(target);
+  camera.updateMatrixWorld();
 }
 
 // Fixed-size presentation pool: clues never own inventory, guesses or quest state.
@@ -686,12 +755,13 @@ export class Courtyard3D {
     this.renderer.toneMapping = T.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 0.95;
     this.camera = new T.OrthographicCamera(-8, 8, 5, -5, 0.1, 80);
-    this.target = new T.Vector3();
+    this.cameraMotion = {};
     this.width = 0;
     this.height = 0;
     this.label = document.createElement("div");
     this.label.className = "scene-speech-3d";
     this.label.hidden = true;
+    this.label.lang = "zh-Hant";
     canvas.parentElement.append(this.label);
     const c = document.createElement("canvas");
     c.width = 256;
@@ -747,7 +817,7 @@ export class Courtyard3D {
       game.resolution && !game.resolutionCompleted
         ? game.actorPositions["thirsty-traveller"]
         : worldPlayerPoint(game);
-    frameConnectedCamera(camera,w,h,focus);
+    frameConnectedCamera(camera, w, h, focus, game, this.cameraMotion);
     const townPlayer=game.location==='town'?game.player:toTownPoint(game.player);updateTownWorld(this.townWorld,{...game,player:townPlayer},poseActor);
     const cutaway=Math.abs(worldPlayerPoint(game).x-800)<210&&worldPlayerPoint(game).y<480&&worldPlayerPoint(game).y>0;
     world.gateRoof.traverse(m=>{if(m.isMesh){m.material.transparent=true;m.material.opacity=cutaway?.2:1;m.material.depthWrite=!cutaway;}});
@@ -820,18 +890,13 @@ export class Courtyard3D {
         m.position.y = 0.06;
         m.visible = e.id !== "gate";
       }
-    let speaker = game.dialogueActor,
-      text = game.dialogueText;
-    if (game.resolutionPhase === "plead") {
-      speaker = game.actorPositions["thirsty-traveller"];
-      text = "我……水……";
-    }
-    this.label.hidden = !speaker || !text;
-    if (speaker && text) {
+    const speaker = game.resolutionPhase === "plead" ? game.actorPositions["thirsty-traveller"] : null;
+    this.label.hidden = !speaker;
+    if (speaker) {
       const p = new T.Vector3(...worldPoint(speaker.x, speaker.y));
       p.y = 1.65;
       p.project(camera);
-      this.label.textContent = text;
+      this.label.textContent = "我……水……";
       this.label.style.left = `${(p.x * 0.5 + 0.5) * w}px`;
       this.label.style.top = `${(-p.y * 0.5 + 0.5) * h + game.canvas.offsetTop}px`;
     }

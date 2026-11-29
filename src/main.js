@@ -1,29 +1,30 @@
-import { JourneyStore } from "./journey-store.js?v=ink-world-v2";
-import {createTownJourney} from './town-journey.js?v=ink-world-v2';
-import { observationCue } from "./evidence-vfx.js?v=ink-world-v2";
-import { Soundscape } from "./audio.js?v=ink-world-v2";
-import { MandalingoGame } from "./game.js?v=ink-world-v2";
-import { waitForInkSurfaces } from "./ink-art.js?v=ink-world-v2";
+import { JourneyStore } from "./journey-store.js?v=south-gate-v1";
+import {createTownJourney} from './town-journey.js?v=south-gate-v1';
+import { observationCue } from "./evidence-vfx.js?v=south-gate-v1";
+import { Soundscape } from "./audio.js?v=south-gate-v1";
+import { MandalingoGame } from "./game.js?v=south-gate-v1";
+import { waitForInkSurfaces } from "./ink-art.js?v=south-gate-v1";
 import {
   CONFIDENCE, TARGET_WORDS, TUTORIAL_STAGE, VOCABULARY, attemptWaterTarget, buildFlashcards, createJournal, createTutorialSession,
   collectBowl, getConfirmationReadiness, getEncounteredEntries, getLearningState, getWaterTaskReadiness, recordEvidence,
-  resolvePortraitAsset, setConfidence, setGuess
-} from "./lessons.js?v=ink-world-v2";
-import { GAME_STATE, GameStateController } from "./game-state.js?v=ink-world-v2";
-import { InputRouter } from "./input.js?v=ink-world-v2";
-import { ModalFocusManager } from "./modal-focus.js?v=ink-world-v2";
+  setConfidence, setGuess
+} from "./lessons.js?v=south-gate-v1";
+import { GAME_STATE, GameStateController } from "./game-state.js?v=south-gate-v1";
+import { InputRouter } from "./input.js?v=south-gate-v1";
+import { ModalFocusManager } from "./modal-focus.js?v=south-gate-v1";
 
 const STORAGE_KEY = "mandalingo-gatehouse-playtest-v5";
 const $ = selector => document.querySelector(selector);
 const elements = {
   game: $("#game"), title: $("#title-screen"), help: $("#how-screen"), hud: $("#hud"),
   prompt: $("#interaction-prompt"), promptAction: $("#interaction-action"), promptLabel: $("#interaction-label"), toast: $("#toast"),
-  dialogue: $("#dialogue-panel"), context: $("#context-text"), speaker: $("#speaker-name"), speakerType: $("#speaker-type"), lineCount: $("#line-count"), text: $("#dialogue-text"), reaction: $("#dialogue-reaction"),
-  portraitStage: $("#portrait-stage"), portrait: $("#dialogue-portrait"), useWater: $("#use-water"),
+  dialogue: $("#dialogue-panel"), context: $("#context-text"), speaker: $("#speaker-name"), lineCount: $("#line-count"), text: $("#dialogue-text"), reaction: $("#dialogue-reaction"),
+  useWater: $("#use-water"),
   notebook: $("#notebook-panel"), journalView: $("#journal-view"), cardsView: $("#cards-view"), journalCount: $("#journal-count"), cardCount: $("#card-count"),
   notebookKicker: $("#notebook-kicker"), notebookHeading: $("#notebook-heading"), notebookIntro: $("#notebook-intro"), fade: $("#scene-fade"),
   pause: $("#pause-panel"), sound: $("#sound-btn")
 };
+const openingIntro = elements.title.querySelector(".intro").textContent;
 
 let previewTown = new URLSearchParams(location.search).get("replay") === "town";
 const progressStore = new JourneyStore(() => localStorage.getItem(STORAGE_KEY), value => localStorage.setItem(STORAGE_KEY, value), {replay:["opening","town"].includes(new URLSearchParams(location.search).get("replay"))});
@@ -121,15 +122,15 @@ function openDialogue(entity) {
 
 function renderLine() {
   const line = activeLines[lineIndex]; if (!line) return;
-  const town=activeEntity.type==='town';elements.dialogue.classList.toggle('is-town',town);elements.portraitStage.hidden=town;elements.text.lang=town?'en':'zh-Hant';
+  const town=activeEntity.type==='town';elements.dialogue.classList.toggle('is-town',town);elements.text.lang=town?'en':'zh-Hant';
   if(town){
-    elements.context.textContent='Wuyin Town · Within the walls';elements.context.hidden=false;elements.speaker.textContent=activeEntity.title;elements.speakerType.textContent='OBSERVATION';elements.lineCount.textContent=`${lineIndex+1} / ${activeLines.length}`;elements.text.textContent=line;elements.reaction.textContent='';
+    elements.context.hidden=true;elements.speaker.textContent=activeEntity.title;elements.lineCount.textContent=`${lineIndex+1} / ${activeLines.length}`;elements.text.textContent=line;elements.reaction.textContent='';
     elements.useWater.hidden=true;$('#collect-bowl').hidden=true;$('#replay-evidence').hidden=true;$('#dialogue-next').hidden=false;$('#dialogue-next').textContent=lineIndex<activeLines.length-1?'Continue · E':'Return · E';sound.page();return;
   }
   recordDisplayedLine(line);
-  elements.context.textContent = line.context; elements.context.hidden = !line.context; elements.speaker.textContent = line.speaker; elements.speakerType.textContent = activeEntity.type === "npc" ? "PERSON" : "OBJECT"; elements.lineCount.textContent = `${lineIndex + 1} / ${activeLines.length}`; elements.reaction.textContent = "";
-  renderChineseLine(line); renderPortrait(line); game.resetActorCues(); if (activeEntity.type === "npc") game.setActorCue(activeEntity.id, { pose: line.pose, expression: line.expression, gestureTarget: line.gestureTarget, prop: line.prop });
-  game.dialogueActor = game.worldEntity(activeEntity); game.dialogueText = line.text;
+  elements.context.textContent = line.context; elements.context.hidden = !line.context; elements.speaker.textContent = line.speaker; elements.lineCount.textContent = `${lineIndex + 1} / ${activeLines.length}`; elements.reaction.textContent = "";
+  renderChineseLine(line); game.resetActorCues(); if (activeEntity.type === "npc") game.setActorCue(activeEntity.id, { pose: line.pose, expression: line.expression, gestureTarget: line.gestureTarget, prop: line.prop });
+  game.dialogueActor = game.worldEntity(activeEntity);
   const cue = observationCue(activeEntity, line);
   $("#replay-evidence").hidden = !cue;
   game.playEvidence(cue);
@@ -150,10 +151,6 @@ function renderChineseLine(line) {
   }
 }
 
-function renderPortrait(line) {
-  elements.portrait.src = resolvePortraitAsset(line.portrait, line.pose); elements.portraitStage.dataset.pose = line.pose; elements.portraitStage.dataset.expression = line.expression;
-}
-
 function recordDisplayedLine(line) {
   const added = [];
   for (const tokenText of new Set(line.tokens.filter(token => TARGET_WORDS.includes(token)))) {
@@ -161,18 +158,18 @@ function recordDisplayedLine(line) {
     journal = recordEvidence(journal, { tokenText, occurrenceId, entityId: activeEntity.id, location: "South Gate Courtyard", chineseLine: line.text, context: line.context });
     if (!known) added.push(tokenText);
   }
-  saveProgress(); if (added.length) showToast(`▤　${added.join("・")}`);
+  saveProgress(); if (added.length) showToast("Added to your notebook");
 }
 
 function advanceDialogue() { if (state.current !== GAME_STATE.DIALOGUE) return; if (lineIndex < activeLines.length - 1) { lineIndex += 1; renderLine(); } else closeDialogue(); }
-function closeDialogue() { if (state.current !== GAME_STATE.DIALOGUE) return;if(activeEntity?.type==='town')game.finishTownObservation(activeEntity.id); activeEntity = null; activeLines = []; lineIndex = 0; game.dialogueActor = null; game.dialogueText = ""; game.resetActorCues(); state.pop(); }
+function closeDialogue() { if (state.current !== GAME_STATE.DIALOGUE) return;if(activeEntity?.type==='town')game.finishTownObservation(activeEntity.id); activeEntity = null; activeLines = []; lineIndex = 0; game.dialogueActor = null; game.resetActorCues(); state.pop(); }
 
 function useWaterOnActive() {
   if (state.current !== GAME_STATE.DIALOGUE || !activeEntity?.waterTarget) return;
   const outcome = attemptWaterTarget(tutorialSession, journal, activeEntity.id); tutorialSession = outcome.session; journal = outcome.journal; saveProgress();
   if (outcome.result === "NOT_READY") { elements.reaction.textContent = "The traveller waits."; return; }
   if (outcome.result !== "SUCCESS") return;
-  activeEntity = null; activeLines = []; lineIndex = 0; game.dialogueActor = null; game.dialogueText = ""; state.reset(GAME_STATE.CUTSCENE); game.beginWaterResolution(); sound.invoke();
+  activeEntity = null; activeLines = []; lineIndex = 0; game.dialogueActor = null; state.reset(GAME_STATE.CUTSCENE); game.beginWaterResolution(); sound.invoke();
 }
 
 function completeWaterResolution() { tutorialSession = { ...tutorialSession, resolving: false, resolved: true, stage: TUTORIAL_STAGE.COMPLETE }; journal = { ...journal, quest: "resolved" };game.resolution=null;game.resolutionPhase=null; saveProgress(); state.reset(GAME_STATE.EXPLORING); }
@@ -186,7 +183,7 @@ function renderJournal() {
   if (!entries.length) { elements.journalView.innerHTML = `<div class="empty-state"><b>Your pages are still blank.</b><span>Words appear here automatically after you see them in the courtyard.</span></div>`; return; }
   elements.journalView.replaceChildren(...entries.map(entry => {
     const row = document.createElement("article"); row.className = "journal-entry"; row.dataset.entry = entry.id;
-    const heading = document.createElement("div"); heading.className = "entry-word"; heading.textContent = entry.text;
+    const heading = document.createElement("div"); heading.className = "entry-word"; heading.lang = "zh-Hant"; heading.textContent = entry.text;
     const learningState = getLearningState(entry), stateLabel = { unobserved: "Not observed", observed: "Observed · form a hypothesis", hypothesis: "Hypothesis saved", "context-ready": "Try this idea in the world", "world-verified": "Supported by what happened ✓" }[learningState];
     const meta = document.createElement("div"); meta.className = "entry-meta"; meta.innerHTML = `<small>${entry.distinctContexts} observations · seen ${entry.encounters} times</small><b>Last: ${escapeHtml(entry.lastLocation || "Unknown")}</b><small class="learning-state state-${learningState}">${stateLabel}</small>`;
     const evidence = document.createElement("div"); evidence.className = "evidence-list"; evidence.replaceChildren(...entry.evidence.slice(-3).reverse().map(item => { const node = document.createElement("p"); node.innerHTML = `<span lang="zh-Hant">${escapeHtml(item.chineseLine)}</span><small>${escapeHtml(item.context)}</small>`; return node; }));
@@ -197,7 +194,7 @@ function renderJournal() {
     const readiness = getConfirmationReadiness(entry), verification = document.createElement("div"); verification.className = `world-verification${entry.worldVerified ? " is-verified" : ""}`; verification.textContent = entry.worldVerified ? "SUPPORTED BY CONSEQUENCE ✓" : "WAITING FOR A CONSEQUENCE";
     const controls = document.createElement("div"); controls.className = "entry-controls"; const hint = document.createElement("small"); hint.className = "readiness-hint"; hint.textContent = entry.worldVerified ? (entry.verificationEvents.at(-1)?.actionLabel ?? "Supported by what happened.") : entry.guess ? "Return to the courtyard and see what this idea allows." : readiness.reason; controls.append(inputField, confidence, verification, hint);
     const history = document.createElement("details"); history.className = "revision-history"; history.hidden = entry.revisions.length === 0; const summary = document.createElement("summary"); summary.textContent = `Hypothesis history (${entry.revisions.length})`; history.append(summary); for (const revision of entry.revisions.slice(-4).reverse()) { const item = document.createElement("p"), before = document.createElement("s"), after = document.createElement("b"); before.textContent = revision.from; after.textContent = revision.to; item.append(before, document.createTextNode(" → "), after); history.append(item); }
-    const verificationHistory = document.createElement("div"); verificationHistory.className = "verification-history"; if (entry.worldVerified) verificationHistory.textContent = `✓ ${entry.verificationEvents.at(-1)?.actionLabel ?? "World action"}`; row.append(heading, meta, controls, evidence, verificationHistory, history); return row;
+    row.append(heading, meta, evidence, controls, history); return row;
   }));
 }
 
@@ -231,7 +228,7 @@ function configureJourneyTitle() {
   $("#replay-chip").hidden = !progressStore.replay;
   $("#replay-chip").textContent = previewTown ? "Town preview · Progress kept" : "Opening replay · Progress kept";
   $("#replay-description").textContent = previewTown ? "Town preview. Your saved journey and notes are kept." : "Opening replay. Your saved journey and notes are kept.";
-  $("#title-screen .intro").textContent = previewTown ? "Wuyin Town · An autumn market town." : tutorialSession.resolved ? "The gate stands open. Your journey continues." : "The city gate is barred.";
+  $("#title-screen .intro").textContent = previewTown ? "Wuyin Town · An autumn market town." : tutorialSession.resolved ? "The gate stands open. Your journey continues." : openingIntro;
   $("#title-screen .chapter-name").textContent = previewTown||townJourney.location==='town' ? "WITHIN THE WALLS" : "THE SOUTH GATE";
   $("#return-title-btn").textContent = progressStore.replay ? "Return to saved journey" : "Return to title";
   $("#replay-description").hidden = !progressStore.replay;

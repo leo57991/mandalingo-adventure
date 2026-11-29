@@ -1,10 +1,10 @@
 import { mergeGeometries } from "./vendor/BufferGeometryUtils.js";
 import * as T from './vendor/three.module.js';
-import { inkSurface } from './ink-art.js?v=ink-world-v2';
-import { addBankGrass, addInkTree } from './ink-tree.js?v=ink-world-v2';
-import { inkRock } from './ink-rock.js?v=ink-world-v2';
-import {TOWN_TRAVELLER,townSignalAwake} from './town-journey.js?v=ink-world-v2';
-import {TOWN,SHOPS,HOUSES,TOWN_TREES,TOWN_LAMPS,TOWN_COLLIDERS,TOWN_RESIDENTS,TOWN_PROPS,riverX,townElevation} from './town-layout.js?v=ink-world-v2';
+import { inkSurface } from './ink-art.js?v=south-gate-v1';
+import { addBankGrass, addInkTree } from './ink-tree.js?v=south-gate-v1';
+import { inkRock } from './ink-rock.js?v=south-gate-v1';
+import {TOWN_TRAVELLER,townSignalAwake} from './town-journey.js?v=south-gate-v1';
+import {TOWN,SHOPS,HOUSES,TOWN_TREES,TOWN_LAMPS,TOWN_COLLIDERS,TOWN_RESIDENTS,TOWN_PROPS,riverX,townElevation} from './town-layout.js?v=south-gate-v1';
 export const townPoint=(x,y)=>[(x-1600)/100,0,(y-1600)/100];
 const P={stone:0x829795,plaster:0xbfc0ae,wood:0x49332e,dark:0x172d37,ivory:0xeee0be,water:0x3e8292};
 const materials=new Map();
@@ -208,6 +208,13 @@ export function createTownWorld(makeActor,bake) {
 
  for(const [x,y] of TOWN_LAMPS){const [xx,,zz]=townPoint(x,y),g=group(scene,xx,0,zz);box(g,.06,1.8,.07,P.wood,0,.9);beam(g,[0,1.8,0],[.28,1.8,0],.025,P.wood);lantern(g,.28,1.65,0);}
  const cart=group(scene,...townPoint(2080,2310));box(cart,1.0,.10,.65,P.wood,0,.42);for(const side of [-1,1]){const wheel=mesh(cart,new T.TorusGeometry(.20,.035,5,12),P.dark,side*.55,.22);wheel.rotation.y=Math.PI/2;}for(const z of [-.30,.30])box(cart,1.0,.20,.045,0x96764c,0,.56,z);barrel(cart,-.2,0,.75);box(cart,.36,.3,.34,0xb6a17c,.27,.62);beam(cart,[.48,.43,.22],[1.15,.6,.22],.025,P.wood);
+ for(const x of [-.43,.43])for(const z of [-.24,.24])box(cart,.042,1.16,.045,P.wood,x,.98,z);
+ for(let i=0;i<5;i++){
+  const cloth=box(cart,.225,.035,.78,i%2?0xdaa977:0x9c5541,(i-2)*.21,1.57);
+  cloth.rotation.x=-.13;
+  box(cart,.21,.15,.025,i%2?0xc29165:0x804637,(i-2)*.21,1.49,.37);
+ }
+ lantern(cart,-.43,1.3,.31);
  for(const p of TOWN_PROPS)townProp(scene,p);
  const excluded=[...roofs.map(r=>r.root),riverMesh];bake(scene,excluded);
  // Lantern light guides the eye along the main route without changing collision or interaction.

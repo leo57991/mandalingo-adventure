@@ -8,23 +8,20 @@
     <meta name="description" content="Mandalingo is a contextual Mandarin exploration game in a real-time 3D wuxia courtyard for desktop play." />
     <title>Mandalingo — The South Gate</title>
     <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="styles.css?v=ink-world-v2" />
+    <link rel="stylesheet" href="styles.css?v=south-gate-v1" />
   </head>
   <body>
     <main id="app">
       <canvas id="game" width="1600" height="900" tabindex="0" aria-label="South Gate courtyard. Move with WASD or arrow keys; E to interact; N for notebook."></canvas>
 
       <section id="title-screen" class="screen title-screen is-visible" aria-labelledby="game-title">
-        <div class="seal" aria-hidden="true">◇</div>
-        <p class="eyebrow">AN AUTUMN JOURNEY · CHAPTER 01</p>
         <h1 id="game-title">MANDA<span>LINGO</span></h1>
         <p class="chapter-name">THE SOUTH GATE</p>
-        <p class="intro">The city gate is barred.</p>
+        <p class="intro">The city gate is barred. Read the gestures and signs of an autumn town to find your way inside.</p>
         <button id="start-btn" class="primary-button"><span>Enter the courtyard</span><kbd>Enter</kbd></button>
         <button id="replay-opening" class="text-button">Replay opening · Keep saved progress</button>
         <p id="replay-description" class="tip" hidden>Opening replay. Your saved journey and notes are kept.</p>
         <button id="how-btn" class="text-button">A traveller’s guide</button>
-        <div class="principles"><span>No translations</span><i></i><span>No instant grading</span><i></i><span>Your own notebook</span></div>
       </section>
 
       <section id="how-screen" class="modal-card how-card" role="dialog" aria-hidden="true" aria-labelledby="how-title">
@@ -47,17 +44,14 @@
       <div id="toast" class="toast" aria-live="polite"></div>
 
       <section id="dialogue-panel" class="dialogue-panel" role="dialog" aria-hidden="true" aria-labelledby="speaker-name" tabindex="-1" data-focus-self>
-        <div id="portrait-stage" class="portrait-stage" aria-hidden="true">
-          <img id="dialogue-portrait" alt="" />
-        </div>
         <div class="dialogue-copy">
-          <div class="context-strip"><span class="eye-icon">◉</span><p id="context-text"></p></div>
-          <div class="speaker-row"><span id="speaker-type">PERSON</span><strong id="speaker-name"></strong><small id="line-count"></small></div>
+          <div class="speaker-row"><strong id="speaker-name"></strong><small id="line-count"></small></div>
           <p id="dialogue-text" class="dialogue-text" lang="zh-Hant"></p>
+          <p id="context-text" class="dialogue-context"></p>
           <p id="dialogue-reaction" class="dialogue-reaction" aria-live="polite"></p>
           <div class="dialogue-footer">
             <button id="dialogue-notes" class="secondary-button">Open notes <kbd>N</kbd></button>
-            <button id="replay-evidence" hidden>Watch the gesture again</button>
+            <button id="replay-evidence" class="secondary-button" hidden>Replay clue</button>
             <button id="collect-bowl" class="water-button" hidden>Fill a bowl</button>
             <button id="use-water" class="water-button" hidden>Offer the bowl</button>
             <button id="dialogue-next" class="primary-small">Continue <kbd>E</kbd></button>
@@ -89,6 +83,6 @@
       <footer class="control-legend"><span><kbd>W A S D</kbd> Move</span><span><kbd>Shift</kbd> Run</span><span><kbd>E</kbd> Observe</span><span><kbd>N</kbd> Notes</span><span><kbd>Esc</kbd> Pause</span><small id="control-location">SOUTH GATE · AUTUMN · 3D</small></footer>
       <div id="scene-fade" class="scene-fade" aria-hidden="true"></div>
     </main>
-    <script type="module" src="src/main.js?v=ink-world-v2"></script>
+    <script type="module" src="src/main.js?v=south-gate-v1"></script>
   </body>
 </html>

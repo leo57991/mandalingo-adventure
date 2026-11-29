@@ -1,20 +1,21 @@
-import { createTownWorld, updateTownWorld } from "./town-3d.js?v=south-gate-v1";
-import {worldPlayerPoint,toTownPoint,fromTownPoint,TOWN_WORLD_OFFSET,CITY_WALL_EXTENSIONS} from './world-layout.js?v=south-gate-v1';
-import {townElevation} from './town-layout.js?v=south-gate-v1';
-import {townSignalAwake} from './town-journey.js?v=south-gate-v1';
-import { createJarWater, updateJarWater, JAR_WATER_LEVEL } from "./jar-water.js?v=south-gate-v1";
-import { GATE, gateAngle, gateLeaves } from "./gate-geometry.js?v=south-gate-v1";
+import { createTownWorld, updateTownWorld } from "./town-3d.js?v=south-gate-v2";
+import {worldPlayerPoint,toTownPoint,fromTownPoint,TOWN_WORLD_OFFSET,CITY_WALL_EXTENSIONS} from './world-layout.js?v=south-gate-v2';
+import {townElevation} from './town-layout.js?v=south-gate-v2';
+import {townSignalAwake} from './town-journey.js?v=south-gate-v2';
+import { createJarWater, updateJarWater, JAR_WATER_LEVEL } from "./jar-water.js?v=south-gate-v2";
+import { GATE, gateAngle, gateLeaves } from "./gate-geometry.js?v=south-gate-v2";
+import { GATE_REVEAL } from "./gate-reveal.js?v=south-gate-v2";
 import * as T from "./vendor/three.module.js";
 import { mergeGeometries } from "./vendor/BufferGeometryUtils.js";
-import { animateActorGait, settleActorGesture, updateActorMotion } from "./actor-motion.js?v=south-gate-v1";
-import { inkSurface } from "./ink-art.js?v=south-gate-v1";
-import { modelInkActor } from "./ink-actor.js?v=south-gate-v1";
-import { addBankGrass, addInkTree } from "./ink-tree.js?v=south-gate-v1";
+import { animateActorGait, settleActorGesture, updateActorMotion } from "./actor-motion.js?v=south-gate-v2";
+import { inkSurface } from "./ink-art.js?v=south-gate-v2";
+import { modelInkActor } from "./ink-actor.js?v=south-gate-v2";
+import { addBankGrass, addInkTree } from "./ink-tree.js?v=south-gate-v2";
 import {
   COLLIDERS,
   NPCS,
   RENDER_OBJECTS,
-} from "./lessons.js?v=south-gate-v1";
+} from "./lessons.js?v=south-gate-v2";
 
 // Authored x/y collisions map directly to x/z; height belongs to the renderer.
 export const worldPoint = (x, y) => [(x - 800) / 100, 0, (y - 450) / 100];
@@ -79,6 +80,69 @@ function group(p, x = 0, y = 0, z = 0) {
   g.position.set(x, y, z);
   p.add(g);
   return g;
+}
+
+let doorGrain;
+function weatheredGateTimber(color) {
+  if (typeof document === "undefined") return material(color);
+  if (!doorGrain) {
+    const canvas = document.createElement("canvas");
+    canvas.width = 96;
+    canvas.height = 256;
+    const paint = canvas.getContext("2d");
+    paint.fillStyle = "#d1b39a";
+    paint.fillRect(0, 0, 96, 256);
+    for (let i = 0; i < 94; i++) {
+      const x = (i * 31) % 96;
+      const y = (i * 83) % 256;
+      const offset = ((i * 7) % 9 - 4) * .7;
+      paint.strokeStyle = i % 3 === 0 ? "#3c221e42" : "#fbdbc959";
+      paint.lineWidth = i % 4 === 0 ? 1.4 : .55;
+      paint.beginPath();
+      paint.moveTo(x, y - 72);
+      paint.bezierCurveTo(x + offset, y - 34, x - offset, y + 26, x + .5, y + 74);
+      paint.stroke();
+    }
+    for (const [x, y] of [[29, 61], [66, 157], [37, 220]]) {
+      for (let ring = 1; ring <= 4; ring++) {
+        paint.strokeStyle = "#54332864";
+        paint.lineWidth = .65;
+        paint.beginPath();
+        paint.ellipse(x, y, ring * 1.35, ring * 4.6, .12, 0, 2 * Math.PI);
+        paint.stroke();
+      }
+    }
+    const wear = paint.createLinearGradient(0, 0, 0, 256);
+    wear.addColorStop(.62, "#28191100");
+    wear.addColorStop(1, "#28191180");
+    paint.fillStyle = wear;
+    paint.fillRect(0, 0, 96, 256);
+    doorGrain = new T.CanvasTexture(canvas);
+    doorGrain.colorSpace = T.SRGBColorSpace;
+    doorGrain.anisotropy = 4;
+  }
+  const wood = material(color);
+  wood.map = doorGrain;
+  return wood;
+}
+
+function masonryBase(parent, width, depth) {
+  box(parent, width, .255, depth - .022, 0x3f4946, 0, .135);
+  const palette = [P.stone, 0x65746a, 0x777d6b, 0x879084, 0x5c6b64];
+  for (let course = 0; course < 2; course++) {
+    let left = -width / 2;
+    for (let i = 0; left < width / 2 - .014; i++) {
+      const span = Math.min(width / 2 - left,
+        i === 0 && course === 1 ? .21 : .34 + ((i * 13 + course * 17) % 9) * .027);
+      if (span > .02) {
+        const stone = box(parent, span - .013, .113, depth, palette[(i * 7 + course * 3) % palette.length],
+          left + span / 2, .076 + course * .125, 0);
+        stone.rotation.z = ((i % 3) - 1) * .016;
+      }
+      left += span;
+    }
+  }
+  box(parent, width, .044, depth + .023, 0x748477, 0, .259);
 }
 function beam(p, a, b, r, c) {
   const av = new T.Vector3(...a),
@@ -334,7 +398,7 @@ export function buildCourtyard() {
   for (const s of [-1, 1]) {
     const wall = group(scene, s * 3.25, 0, -1.88);
     box(wall, 4.4, 1.6, 0.32, P.plaster, 0, 0.8);
-    box(wall, 4.45, 0.22, 0.4, P.stone, 0, 0.12);
+    masonryBase(wall, 4.45, .4);
     roof(wall, 4.5, 0.67, 1.6);
     for (let i = 0; i < 5; i++)
       box(wall, 0.075, 1.4, 0.35, 0xb6a887, -1.8 + i * 0.9, 0.92, 0.02);
@@ -346,8 +410,9 @@ export function buildCourtyard() {
   }
   const gatehouse = group(scene, 0, 0, -1.8);
   for (const s of [-1, 1]) {
-    box(gatehouse, 0.25, 2.25, 0.4, P.wood, s * GATE.postOffset/100, 1.125);
-    box(gatehouse, 0.4, 0.2, 0.55, P.stone, s * GATE.postOffset/100, 0.1);
+    const post = group(gatehouse, s * GATE.postOffset / 100);
+    box(post, .25, 2.25, .4, 0x744630, 0, 1.125).material = weatheredGateTimber(0x744630);
+    masonryBase(post, .40, .53);
   }
   const gateRoof=group(gatehouse);box(gateRoof,2.7,.27,.5,P.wood,0,2.02);roof(gateRoof,3,1.7,2.28);
   box(gateRoof,.9,.32,.075,P.dark,0,2.06,.3);box(gateRoof,.65,.045,.08,P.gold,0,2.06,.35);
@@ -360,31 +425,26 @@ export function buildCourtyard() {
   for (const s of [-1, 1]) {
     const hinge = group(scene, (GATE.centerX-800+s*GATE.halfWidth)/100, 0, (GATE.hingeY-450)/100);
     doors.push(hinge);
-    box(hinge, 0.9, 1.76, 0.12, P.wood, -s * 0.45, 0.9);
-    for (let i = 0; i < 5; i++)
-      box(
-        hinge,
-        0.017,
-        1.7,
-        0.025,
-        0x967052,
-        -s * (0.09 + i * 0.18),
-        0.9,
-        0.073,
-      );
-    for (const y of [0.32, 1.4])
-      box(hinge, 0.87, 0.09, 0.16, P.dark, -s * 0.45, y);
-    mesh(
-      hinge,
-      new T.TorusGeometry(0.07, 0.018, 6, 14),
-      P.gold,
-      -s * 0.76,
-      0.95,
-      0.1,
-    );
+    box(hinge, .9, 1.74, .111, 0x35251f, -s * .45, .9);
+    const planks = [0x824a32, 0x935736, 0x7d4835, 0x9a603b, 0x875036];
+    for (let i = 0; i < planks.length; i++) {
+      const color = planks[(i + (s > 0 ? 2 : 0)) % planks.length];
+      const plank = box(hinge, .176, 1.734 - (i % 3) * .006, .128,
+        color, -s * (.09 + i * .18), .901, 0);
+      plank.material = weatheredGateTimber(color);
+    }
+    for (const y of [.28, 1.46]) {
+      box(hinge, .864, .089, .16, 0x323a3d, -s * .45, y);
+      for (const x of [.12, .34, .56, .78]) {
+        const rivet = cylinder(hinge, .019, .022, .013, 0xb89b66, -s * x, y, .084, 8);
+        rivet.rotation.x = Math.PI / 2;
+      }
+    }
+    box(hinge, .095, .21, .026, 0x45474a, -s * .75, .99, .071);
+    mesh(hinge, new T.TorusGeometry(.064, .016, 8, 22), P.gold, -s * .75, .94, .107);
   }
   box(scene, 2.1, 0.03, 12, 0xb1b3a0, 0, -0.15, -8);
-  for(const [x,y,w,d] of CITY_WALL_EXTENSIONS){const wall=group(scene,...worldPoint(x+w/2,y+d/2));box(wall,w/100,1.6,.32,P.plaster,0,.8);box(wall,w/100,.22,.4,P.stone,0,.12);roof(wall,w/100,.67,1.6);}
+  for(const [x,y,w,d] of CITY_WALL_EXTENSIONS){const wall=group(scene,...worldPoint(x+w/2,y+d/2));box(wall,w/100,1.6,.32,P.plaster,0,.8);masonryBase(wall,w/100,.4);roof(wall,w/100,.67,1.6);}
   const props = new Map();
   for (const item of RENDER_OBJECTS.filter(
     (o) =>
@@ -611,7 +671,7 @@ function addArrivalLighting(scene) {
   const material = new T.MeshBasicMaterial({
     vertexColors: true, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
   });
-  for (const [x, z, radius] of [[-.92, -5.45, 1.8], [3.18, -5.45, 1.7], [-1.7, -2.95, 1.2], [1.77, -2.95, 1.2]]) {
+  for (const [x, z, radius] of [[0, -5.45, 1.85], [3.18, -5.45, 1.7], [-1.7, -2.95, 1.2], [1.77, -2.95, 1.2]]) {
     const pool = new T.Mesh(spill, material);
     pool.position.set(x, .075, z);
     pool.rotation.x = -Math.PI / 2;
@@ -629,6 +689,7 @@ export function frameConnectedCamera(camera, width, height, focus, game = {}, mo
     span: Math.max(10.3, 16 / aspect),
     rise: 11,
     side: 0,
+    depth: 12,
   };
   const actor = game.dialogueActor;
   const observation = actor?.id === "thirsty-traveller" || actor?.id === "water-jar";
@@ -643,13 +704,23 @@ export function frameConnectedCamera(camera, width, height, focus, game = {}, mo
       rise: jar ? 8.5 : 7.4,
       side: jar ? 1.4 : 3.1,
     });
+  } else if (game.resolutionPhase === "open" && !game.reducedMotion) {
+    const spread = T.MathUtils.smoothstep(game.resolution.elapsed,
+      GATE_REVEAL.streetBegins, GATE_REVEAL.fullyOpen);
+    Object.assign(shot, {
+      x: 0,
+      y: T.MathUtils.lerp(2.18, .62, spread),
+      z: T.MathUtils.lerp(-5.45, -7.15, spread),
+      span: Math.max(T.MathUtils.lerp(1.94, 8.5, spread), T.MathUtils.lerp(1.9, 9.2, spread) / aspect),
+      rise: T.MathUtils.lerp(-.61, 5.2, spread),
+      depth: T.MathUtils.lerp(4.79, 11.8, spread),
+    });
   } else {
     // This is a single shot in world coordinates, on both sides of the threshold.
     const approach = T.MathUtils.smoothstep(focus.y, -580, 20)
       * (1 - T.MathUtils.smoothstep(focus.y, 310, 485))
       * (1 - T.MathUtils.smoothstep(Math.abs(focus.x - 800), 90, 270));
-    const reveal = Math.max(game.resolutionPhase === "open" ? .86 * (game.gateOpenProgress ?? 0) : 0,
-      (game.gateOpenProgress ?? 0) * approach);
+    const reveal = (game.gateOpenProgress ?? 0) * approach;
     shot.x = T.MathUtils.lerp(shot.x, shot.x * .72, reveal);
     shot.z -= 2.65 * reveal;
     shot.y += .22 * reveal;
@@ -667,7 +738,7 @@ export function frameConnectedCamera(camera, width, height, focus, game = {}, mo
   camera.bottom = -camera.top;
   camera.updateProjectionMatrix();
   const target = new T.Vector3(shot.x, shot.y, shot.z);
-  camera.position.copy(target).add(new T.Vector3(shot.side, shot.rise, 12));
+  camera.position.copy(target).add(new T.Vector3(shot.side, shot.rise, shot.depth));
   camera.lookAt(target);
   camera.updateMatrixWorld();
 }
@@ -694,7 +765,9 @@ export class EvidenceVFX {
   render(game,world) {
     world.scene.updateMatrixWorld(true);
     this.slots.forEach((slot,index)=>{
-      const effect=game.evidence?.active[index];slot.root.visible=!!effect;if(!effect)return;
+      const effect=game.evidence?.active[index];
+      slot.root.visible=!!effect && (effect.kind !== "gate-release" || game.gateOpenProgress > .65);
+      if(!slot.root.visible)return;
       const water=['water-surface','water-fill','drink'].includes(effect.kind);
       slot.material.color.setHex(water?0x72e4ed:0xffd58a);
       const p=Math.min(1,(game.evidence.time-effect.startedAt)/effect.duration);
@@ -819,7 +892,7 @@ export class Courtyard3D {
         : worldPlayerPoint(game);
     frameConnectedCamera(camera, w, h, focus, game, this.cameraMotion);
     const townPlayer=game.location==='town'?game.player:toTownPoint(game.player);updateTownWorld(this.townWorld,{...game,player:townPlayer},poseActor);
-    const cutaway=Math.abs(worldPlayerPoint(game).x-800)<210&&worldPlayerPoint(game).y<480&&worldPlayerPoint(game).y>0;
+    const cutaway=game.resolutionPhase!=="open"&&Math.abs(worldPlayerPoint(game).x-800)<210&&worldPlayerPoint(game).y<480&&worldPlayerPoint(game).y>0;
     world.gateRoof.traverse(m=>{if(m.isMesh){m.material.transparent=true;m.material.opacity=cutaway?.2:1;m.material.depthWrite=!cutaway;}});
     for (const [id, a] of world.actors) {
       const player = id === "player",

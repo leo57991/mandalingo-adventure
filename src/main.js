@@ -1,17 +1,17 @@
-import { JourneyStore } from "./journey-store.js?v=south-gate-v1";
-import {createTownJourney} from './town-journey.js?v=south-gate-v1';
-import { observationCue } from "./evidence-vfx.js?v=south-gate-v1";
-import { Soundscape } from "./audio.js?v=south-gate-v1";
-import { MandalingoGame } from "./game.js?v=south-gate-v1";
-import { waitForInkSurfaces } from "./ink-art.js?v=south-gate-v1";
+import { JourneyStore } from "./journey-store.js?v=south-gate-v2";
+import {createTownJourney} from './town-journey.js?v=south-gate-v2';
+import { observationCue } from "./evidence-vfx.js?v=south-gate-v2";
+import { Soundscape } from "./audio.js?v=south-gate-v2";
+import { MandalingoGame } from "./game.js?v=south-gate-v2";
+import { waitForInkSurfaces } from "./ink-art.js?v=south-gate-v2";
 import {
   CONFIDENCE, TARGET_WORDS, TUTORIAL_STAGE, VOCABULARY, attemptWaterTarget, buildFlashcards, createJournal, createTutorialSession,
   collectBowl, getConfirmationReadiness, getEncounteredEntries, getLearningState, getWaterTaskReadiness, recordEvidence,
   setConfidence, setGuess
-} from "./lessons.js?v=south-gate-v1";
-import { GAME_STATE, GameStateController } from "./game-state.js?v=south-gate-v1";
-import { InputRouter } from "./input.js?v=south-gate-v1";
-import { ModalFocusManager } from "./modal-focus.js?v=south-gate-v1";
+} from "./lessons.js?v=south-gate-v2";
+import { GAME_STATE, GameStateController } from "./game-state.js?v=south-gate-v2";
+import { InputRouter } from "./input.js?v=south-gate-v2";
+import { ModalFocusManager } from "./modal-focus.js?v=south-gate-v2";
 
 const STORAGE_KEY = "mandalingo-gatehouse-playtest-v5";
 const $ = selector => document.querySelector(selector);

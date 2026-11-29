@@ -1,5 +1,5 @@
 import * as T from "./vendor/three.module.js";
-import { LEG } from "./actor-motion.js?v=south-gate-v1";
+import { LEG } from "./actor-motion.js?v=south-gate-v2";
 import { mergeGeometries } from "./vendor/BufferGeometryUtils.js";
 
 const costumes = {

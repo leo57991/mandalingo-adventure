@@ -1,10 +1,10 @@
-import { TOWN, isTownWalkable } from "./town-layout.js?v=ink-world-v2";
-import {toTownPoint,fromTownPoint,isConnectedWalkable} from './world-layout.js?v=ink-world-v2';
-import {createTownJourney,townCheckpointPosition,townEntities,townObservation,townSignalAwake,townExtraColliders} from './town-journey.js?v=ink-world-v2';
-import { isGateWalkable } from "./gate-geometry.js?v=ink-world-v2";
-import { EvidenceEffects } from "./evidence-vfx.js?v=ink-world-v2";
-import { Courtyard3D } from "./courtyard-3d.js?v=ink-world-v2";
-import { COLLIDERS, ENTITIES, NPCS, ROOM } from "./lessons.js?v=ink-world-v2";
+import { TOWN, isTownWalkable } from "./town-layout.js?v=south-gate-v1";
+import {toTownPoint,fromTownPoint,isConnectedWalkable} from './world-layout.js?v=south-gate-v1';
+import {createTownJourney,townCheckpointPosition,townEntities,townObservation,townSignalAwake,townExtraColliders} from './town-journey.js?v=south-gate-v1';
+import { isGateWalkable } from "./gate-geometry.js?v=south-gate-v1";
+import { EvidenceEffects } from "./evidence-vfx.js?v=south-gate-v1";
+import { Courtyard3D } from "./courtyard-3d.js?v=south-gate-v1";
+import { COLLIDERS, ENTITIES, NPCS, ROOM } from "./lessons.js?v=south-gate-v1";
 
 const WIDTH = ROOM.width, HEIGHT = ROOM.height;
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
@@ -67,7 +67,7 @@ export class MandalingoGame {
   }
   enterTown(checkpoint=null) {
     if (!this.questResolved) return false;
-    this.location="town";this.resolution=null;this.resolutionPhase=null;this.dialogueActor=null;this.dialogueText=null;this.nearby=null;this.clearKeys();this.moving=false;
+    this.location="town";this.resolution=null;this.resolutionPhase=null;this.dialogueActor=null;this.nearby=null;this.clearKeys();this.moving=false;
     const restored=createTownJourney(checkpoint??this.townJourney,true);this.townJourney={...restored,location:'town',checkpoint:checkpoint?restored.checkpoint:'entry'};
     this.player={...this.player,...townCheckpointPosition(this.townJourney),lookX:0,lookY:-1};this.callbacks.onNearby?.(null);this.callbacks.onLocationChange?.("town");return true;
   }
